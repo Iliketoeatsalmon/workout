@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TK Workout Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #2a2a3a;
+    --accent: #e8ff3a;
+    --accent2: #3affd4;
+    --accent3: #ff6b3a;
+    --text: #f0f0f5;
+    --muted: #7a7a9a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Sarabun', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  header {
+    padding: 40px 20px 20px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 200px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem;
+    letter-spacing: 0.2em;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 4px;
+    letter-spacing: 0.1em;
+  }
+
+  /* Day selector */
+  .day-nav {
+    display: flex;
+    overflow-x: auto;
+    gap: 8px;
+    padding: 20px 16px;
+    scrollbar-width: none;
+  }
+  .day-nav::-webkit-scrollbar { display: none; }
+
+  .day-btn {
+    flex-shrink: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 10px 18px;
+    border-radius: 100px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .day-btn.active, .day-btn:hover {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Content area */
+  .content {
+    padding: 0 16px 40px;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .day-header {
+    padding: 24px 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .day-tag {
+    background: var(--accent);
+    color: #000;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    padding: 4px 14px;
+    border-radius: 6px;
+    letter-spacing: 0.1em;
+  }
+
+  .day-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .day-note {
+    font-size: 0.8rem;
+    color: var(--accent2);
+    background: rgba(58,255,212,0.08);
+    border: 1px solid rgba(58,255,212,0.2);
+    border-radius: 8px;
+    padding: 8px 14px;
+    margin-bottom: 16px;
+  }
+
+  /* Exercise card */
+  .exercise-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.15s;
+  }
+
+  .exercise-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .exercise-card.expanded {
+    border-color: var(--accent2);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+  }
+
+  .exercise-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+    background: rgba(232,255,58,0.1);
+    border: 1px solid rgba(232,255,58,0.2);
+  }
+
+  .exercise-icon.blue { background: rgba(58,255,212,0.1); border-color: rgba(58,255,212,0.2); }
+  .exercise-icon.red { background: rgba(255,107,58,0.1); border-color: rgba(255,107,58,0.2); }
+
+  .exercise-info { flex: 1; }
+
+  .exercise-name {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--text);
+  }
+
+  .exercise-name-th {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .exercise-sets {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .badge {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  .badge-yellow {
+    background: rgba(232,255,58,0.15);
+    color: var(--accent);
+    border: 1px solid rgba(232,255,58,0.3);
+  }
+
+  .badge-blue {
+    background: rgba(58,255,212,0.15);
+    color: var(--accent2);
+    border: 1px solid rgba(58,255,212,0.3);
+  }
+
+  .expand-icon {
+    color: var(--muted);
+    font-size: 1.2rem;
+    transition: transform 0.2s;
+  }
+  .exercise-card.expanded .expand-icon { transform: rotate(180deg); }
+
+  /* Expanded detail */
+  .exercise-detail {
+    display: none;
+    border-top: 1px solid var(--border);
+    padding: 16px;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .exercise-card.expanded .exercise-detail { display: block; }
+
+  .muscle-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .muscle-tag {
+    font-size: 0.72rem;
+    padding: 3px 10px;
+    background: rgba(255,107,58,0.12);
+    color: var(--accent3);
+    border-radius: 20px;
+    border: 1px solid rgba(255,107,58,0.25);
+  }
+
+  .how-to {
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .how-to strong {
+    color: var(--text);
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+
+  ol {
+    padding-left: 18px;
+  }
+
+  ol li {
+    margin-bottom: 5px;
+  }
+
+  .tip-box {
+    background: rgba(232,255,58,0.05);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 8px 12px;
+    margin-top: 12px;
+    font-size: 0.82rem;
+    color: #ccc;
+  }
+
+  .tip-box strong { color: var(--accent); }
+
+  /* Rest day */
+  .rest-day {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  .rest-day .big-icon { font-size: 4rem; margin-bottom: 16px; }
+  .rest-day h2 { font-size: 1.5rem; color: var(--text); margin-bottom: 8px; }
+
+  .day-section { display: none; }
+  .day-section.active { display: block; }
+
+  /* Mobile safe area */
+  @media (max-width: 390px) {
+    .logo { font-size: 2.8rem; }
+  }
+
+  /* Bottom nav */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(10,10,15,0.95);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 999;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 0 10px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.7rem;
+    gap: 4px;
+    transition: color 0.2s;
+    border: none;
+    background: none;
+    font-family: 'Sarabun', sans-serif;
+  }
+
+  .nav-item .nav-icon { font-size: 1.3rem; }
+
+  .nav-item.active { color: var(--accent); }
+
+  .nav-item.scanner-btn {
+    color: #000;
+    background: var(--accent);
+    margin: 6px 12px;
+    border-radius: 14px;
+    font-weight: 700;
+    color: #000;
+  }
+
+  .main-page { display: block; padding-bottom: 80px; }
+  .scanner-page { display: none; padding-bottom: 80px; }
+  .scanner-page.active { display: block; }
+  .main-page.hidden { display: none; }
+
+  /* Scanner UI */
+  .scanner-header {
+    padding: 32px 20px 16px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .scanner-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.4rem;
+    letter-spacing: 0.15em;
+    background: linear-gradient(135deg, var(--accent3), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .scanner-content {
+    padding: 20px 16px 40px;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 20px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--card);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(232,255,58,0.04);
+  }
+
+  .upload-zone input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .upload-icon { font-size: 3rem; margin-bottom: 12px; }
+  .upload-text { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+  .upload-text strong { color: var(--accent); display: block; font-size: 1rem; margin-bottom: 4px; }
+
+  .or-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .or-divider::before, .or-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .camera-btn {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 14px;
+    border-radius: 14px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all 0.2s;
+  }
+
+  .camera-btn:hover {
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  /* Preview */
+  .preview-container {
+    display: none;
+    margin-top: 16px;
+  }
+
+  .preview-container.show { display: block; }
+
+  .food-preview {
+    width: 100%;
+    max-height: 280px;
+    object-fit: cover;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+  }
+
+  .analyze-btn {
+    width: 100%;
+    margin-top: 12px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 16px;
+    border-radius: 14px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .analyze-btn:hover { opacity: 0.85; }
+  .analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Loading */
+  .loading-state {
+    display: none;
+    text-align: center;
+    padding: 40px 20px;
+  }
+
+  .loading-state.show { display: block; }
+
+  .spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text { color: var(--muted); font-size: 0.9rem; }
+  .loading-text strong { color: var(--accent); display: block; font-size: 1.1rem; }
+
+  /* Result */
+  .result-card {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-top: 16px;
+    animation: slideUp 0.3s ease;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-card.show { display: block; }
+
+  .result-top {
+    background: linear-gradient(135deg, rgba(232,255,58,0.1), rgba(58,255,212,0.05));
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .food-name {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .food-name-en { color: var(--muted); font-size: 0.85rem; }
+
+  .calorie-big {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .cal-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .cal-unit { color: var(--muted); font-size: 0.9rem; }
+
+  .macro-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .macro-item {
+    background: var(--card);
+    padding: 16px 12px;
+    text-align: center;
+  }
+
+  .macro-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    line-height: 1;
+  }
+
+  .macro-val.protein { color: var(--accent2); }
+  .macro-val.carb { color: var(--accent); }
+  .macro-val.fat { color: var(--accent3); }
+
+  .macro-label { color: var(--muted); font-size: 0.72rem; margin-top: 4px; }
+
+  .result-detail {
+    padding: 16px 20px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.7;
+    border-top: 1px solid var(--border);
+  }
+
+  .result-detail strong { color: var(--text); }
+
+  .result-tip {
+    background: rgba(58,255,212,0.06);
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    margin-top: 12px;
+    font-size: 0.82rem;
+  }
+
+  .scan-again-btn {
+    width: calc(100% - 40px);
+    margin: 16px 20px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 12px;
+    border-radius: 12px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .scan-again-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* API key notice */
+  .api-notice {
+    background: rgba(255,107,58,0.08);
+    border: 1px solid rgba(255,107,58,0.25);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    font-size: 0.82rem;
+    color: #ccc;
+    line-height: 1.6;
+  }
+
+  .api-notice strong { color: var(--accent3); display: block; margin-bottom: 4px; }
+
+  .api-key-input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 0.85rem;
+    margin-top: 8px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .api-key-input:focus { border-color: var(--accent); }
+  .api-key-input::placeholder { color: var(--muted); }
+
+  .save-key-btn {
+    margin-top: 8px;
+    background: var(--accent3);
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .key-saved { color: var(--accent2); font-size: 0.8rem; margin-top: 6px; display: none; }
+  .key-saved.show { display: block; }
+</style>
+</head>
+<body>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-workout" onclick="switchPage('workout')">
+    <span class="nav-icon">🏋️</span>
+    <span>Workout</span>
+  </button>
+  <button class="nav-item scanner-btn" id="nav-scanner" onclick="switchPage('scanner')">
+    <span class="nav-icon">📷</span>
+    <span>สแกนอาหาร</span>
+  </button>
+</nav>
+
+<!-- MAIN WORKOUT PAGE -->
+<div class="main-page" id="page-workout">
+<header>
+  <div class="logo">TK WORKOUT</div>
+  <div class="subtitle">กดที่ท่าออกกำลังกาย เพื่อดูวิธีทำ</div>
+</header>
+
+<div class="day-nav">
+  <button class="day-btn active" onclick="showDay(0)">จันทร์</button>
+  <button class="day-btn" onclick="showDay(1)">อังคาร</button>
+  <button class="day-btn" onclick="showDay(2)">พุธ</button>
+  <button class="day-btn" onclick="showDay(3)">พฤหัส</button>
+  <button class="day-btn" onclick="showDay(4)">ศุกร์</button>
+  <button class="day-btn" onclick="showDay(5)">เสาร์</button>
+  <button class="day-btn" onclick="showDay(6)">อาทิตย์</button>
+</div>
+
+<div class="content">
+
+  <!-- วันจันทร์ -->
+  <div class="day-section active" id="day-0">
+    <div class="day-header">
+      <div class="day-tag">MON</div>
+      <div class="day-title">ไหล่ + ไทรเซป</div>
+    </div>
+    <div class="day-note">💡 ไหล่กว้าง = กุญแจสำคัญของวีเชป! โฟกัสกล้ามสามหัวทั้งหมด</div>
+
+    <!-- Overhead Press -->
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon">🏋️</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Overhead Press</div>
+          <div class="exercise-name-th">กดบาร์บาร์เหนือศีรษะ</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">4 เซ็ต</span>
+            <span class="badge badge-blue">8–10 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">ไหล่หน้า</span>
+          <span class="muscle-tag">ไหล่กลาง</span>
+          <span class="muscle-tag">ไทรเซป</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>ยืนหรือนั่ง จับบาร์ระดับไหล่ มือกว้างกว่าไหล่เล็กน้อย</li>
+            <li>ดันบาร์ขึ้นเหนือศีรษะจนแขนเหยียดตรง</li>
+            <li>ลดบาร์กลับมาระดับคอช้าๆ</li>
+            <li>หลังตรง อย่าแอ่นหลัง</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> หายใจออกตอนดันขึ้น หายใจเข้าตอนลง</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lateral Raise -->
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon blue">💪</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Lateral Raise</div>
+          <div class="exercise-name-th">ยกดัมเบลออกด้านข้าง</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">12–15 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">ไหล่กลาง (Medial Delt)</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>ยืนตรง ถือดัมเบลสองข้าง ห้อยข้างลำตัว</li>
+            <li>ยกแขนออกด้านข้างพร้อมกัน จนระดับไหล่</li>
+            <li>ข้อศอกงองเล็กน้อย อย่าล็อกตรง</li>
+            <li>ลดลงช้าๆ อย่าทิ้งน้ำหนัก</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> ท่านี้คือท่าทำให้ไหล่กว้างโดยตรง! ทำช้าๆ จะดีกว่า</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Front Raise -->
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon">⬆️</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Front Raise</div>
+          <div class="exercise-name-th">ยกดัมเบลขึ้นข้างหน้า</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">12 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">ไหล่หน้า (Anterior Delt)</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>ยืนตรง ถือดัมเบล ฝ่ามือหันลงพื้น</li>
+            <li>ยกแขนขึ้นข้างหน้าทีละข้างหรือพร้อมกัน จนระดับไหล่</li>
+            <li>หยุดค้างไว้ 1 วินาทีที่จุดสูงสุด</li>
+            <li>ลดลงช้าๆ</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- Face Pull -->
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon red">🎯</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Face Pull</div>
+          <div class="exercise-name-th">ดึงเชือก Cable มาที่ใบหน้า</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">15 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">ไหล่หลัง (Rear Delt)</span>
+          <span class="muscle-tag">หมุนไหล่ออก</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>ตั้ง Cable ระดับหน้า จับเชือกสองมือ</li>
+            <li>ดึงเชือกมาหาใบหน้า แขนระดับไหล่หรือสูงกว่า</li>
+            <li>แยกมือออกด้านข้างที่จุดสุด (เหมือนโชว์กล้าม)</li>
+            <li>ค่อยๆ คืนกลับ</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> ป้องกันไหล่บาดเจ็บในระยะยาว ไม่ควรข้ามท่านี้!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tricep Pushdown -->
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon">🔽</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Tricep Pushdown</div>
+          <div class="exercise-name-th">กดเชือก Cable ลงด้านล่าง</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">12 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">ไทรเซป (แขนหลัง)</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>ยืนหน้า Cable Machine ตั้งให้อยู่ด้านบน จับแกนหรือเชือก</li>
+            <li>แขนแนบลำตัว ข้อศอกตรึงไม่ขยับ</li>
+            <li>กดมือลงจนแขนเหยียดตรง บีบไทรเซปค้างไว้</li>
+            <li>งอแขนกลับขึ้นช้าๆ</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> ข้อศอกต้องไม่ขยับ! ถ้าขยับแสดงว่าน้ำหนักหนักเกิน</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skull Crusher -->
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon red">💀</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Skull Crusher</div>
+          <div class="exercise-name-th">กดบาร์ลงหน้าผาก (นอน)</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">10 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">ไทรเซป (ทุกหัว)</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>นอนราบบนม้านั่ง ถือ EZ-Bar หรือดัมเบลเหนืออก</li>
+            <li>ข้อศอกชี้ขึ้น ค่อยๆ งอแขนลดบาร์มาหน้าผาก</li>
+            <li>หยุดก่อนถึงหน้าผากเล็กน้อย แล้วเหยียดแขนขึ้น</li>
+            <li>ต้นแขนตรึงไม่ขยับ</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> ชื่อน่ากลัวแต่ทำถูกวิธีแล้วปลอดภัย! เริ่มเบาๆ ก่อน</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- วันอังคาร -->
+  <div class="day-section" id="day-1">
+    <div class="day-header">
+      <div class="day-tag">TUE</div>
+      <div class="day-title">หลัง + ไบเซป</div>
+    </div>
+    <div class="day-note">🔑 วันสำคัญที่สุด! หลังกว้างสร้าง V-Shape โดยตรง</div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon blue">⬆️</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Pull-up / Lat Pulldown</div>
+          <div class="exercise-name-th">ดึงข้อ / ดึงบาร์ Cable ลงมา</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">4 เซ็ต</span>
+            <span class="badge badge-blue">8–10 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">Lat (หลังกว้าง)</span>
+          <span class="muscle-tag">ไบเซป</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ (Lat Pulldown)</strong>
+          <ol>
+            <li>นั่งที่ Machine จับบาร์กว้างกว่าไหล่ ฝ่ามือหันออก</li>
+            <li>เอนหลังเล็กน้อย ดึงบาร์ลงมาหาหน้าอกบน</li>
+            <li>บีบหลังส่วนล่างตอนดึงลง</li>
+            <li>คืนบาร์ขึ้นช้าๆ ยืดหลังเต็มที่</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> นึกว่ากำลัง "ดึงข้อศอกลงพื้น" ไม่ใช่ดึงมือลง จะรู้สึกหลังมากขึ้น!</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon">🏋️</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Barbell Row</div>
+          <div class="exercise-name-th">โก่งตัวดึงบาร์บาร์</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">4 เซ็ต</span>
+            <span class="badge badge-blue">8–10 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">หลังกลาง</span>
+          <span class="muscle-tag">หลังล่าง</span>
+          <span class="muscle-tag">ไบเซป</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>ยืนโก่งตัวไปข้างหน้า หลังตรง 45 องศา</li>
+            <li>จับบาร์กว้างกว่าไหล่ ดึงบาร์มาหาสะดือ</li>
+            <li>บีบสะบักเข้าหากัน</li>
+            <li>ลดบาร์ลงช้าๆ</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> หลังต้องตรงตลอด! ถ้าหลังโค้งให้ลดน้ำหนัก</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon blue">🔄</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Seated Cable Row</div>
+          <div class="exercise-name-th">นั่งดึงเชือก Cable</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">12 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">หลังกลาง</span>
+          <span class="muscle-tag">สะบัก</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>นั่งที่ Seated Row Machine วางเท้าบนที่รองเท้า</li>
+            <li>จับหัวจับ ดึงมาหาสะดือ</li>
+            <li>บีบสะบักตอนดึงสุด ลำตัวตั้งตรง</li>
+            <li>ยืดแขนกลับช้าๆ</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon">💪</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Barbell Curl</div>
+          <div class="exercise-name-th">ยกบาร์บาร์ขึ้นมา (แขน)</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">10 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">ไบเซป</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>ยืนตรง ถือบาร์ฝ่ามือหันขึ้น</li>
+            <li>ข้อศอกแนบลำตัว งอแขนยกบาร์ขึ้น</li>
+            <li>บีบไบเซปที่จุดสูงสุด</li>
+            <li>ลดลงช้าๆ (ส่วนนี้สำคัญมาก!)</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> อย่าโยกลำตัว! ถ้าโยกแสดงว่าน้ำหนักหนักเกิน</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon blue">🔨</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Hammer Curl</div>
+          <div class="exercise-name-th">ยกดัมเบลท่าจับค้อน</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">12 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">ไบเซป</span>
+          <span class="muscle-tag">Brachialis</span>
+          <span class="muscle-tag">ปลายแขน</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>ถือดัมเบลสองมือ ฝ่ามือหันเข้าหาลำตัว (เหมือนจับค้อน)</li>
+            <li>งอแขนยกดัมเบลขึ้นโดยไม่หมุนข้อมือ</li>
+            <li>ลดลงช้าๆ</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> ทำให้แขนดูหนาและใหญ่ขึ้นจาก Barbell Curl ธรรมดา</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- วันพุธ -->
+  <div class="day-section" id="day-2">
+    <div class="day-header">
+      <div class="day-tag">WED</div>
+      <div class="day-title">หน้าอก + Core</div>
+    </div>
+    <div class="day-note">💡 หน้าอกนูนช่วยให้ดูแข็งแรง Core แข็งแรง = เอวดูเล็กลง</div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon">🏋️</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Bench Press</div>
+          <div class="exercise-name-th">นอนกดบาร์บาร์</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">4 เซ็ต</span>
+            <span class="badge badge-blue">8–10 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">หน้าอก</span>
+          <span class="muscle-tag">ไหล่หน้า</span>
+          <span class="muscle-tag">ไทรเซป</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>นอนราบ ตาอยู่ใต้บาร์ จับบาร์กว้างกว่าไหล่</li>
+            <li>ดึงบาร์ออกจากที่แขวน ลดลงมาหาหน้าอกตรงกลาง</li>
+            <li>บาร์แตะหน้าอก แล้วดันขึ้นจนแขนเกือบเหยียด</li>
+            <li>เท้าวางราบพื้น สะโพกแนบม้า</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> ท่า King ของหน้าอก ต้องมีคนช่วย Spot ตอนน้ำหนักหนักนะ!</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon blue">📐</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Incline Dumbbell Press</div>
+          <div class="exercise-name-th">กดดัมเบลบนม้าเอียง 30–45°</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">10 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">หน้าอกบน</span>
+          <span class="muscle-tag">ไหล่หน้า</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>ปรับม้าเอียง 30–45 องศา นอนพิงหลัง</li>
+            <li>ถือดัมเบลสองข้างระดับหน้าอกบน</li>
+            <li>ดันขึ้นจนแขนเกือบเหยียด บีบหน้าอกที่จุดสูงสุด</li>
+            <li>ลดลงช้าๆ ยืดหน้าอกเต็มที่</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon red">🦋</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Cable Fly</div>
+          <div class="exercise-name-th">กางแขน-หุบแขน Cable</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">12–15 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">หน้าอก (stretch เต็มที่)</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>ตั้งเครื่อง Cable สองข้าง ตั้งสูงระดับหัวไหล่</li>
+            <li>ยืนกลาง จับหัวจับข้างละมือ</li>
+            <li>โน้มตัวหน้าเล็กน้อย กางแขนออกแล้วดึงมาบรรจบกันตรงกลาง</li>
+            <li>ข้อศอกงอเล็กน้อย ไม่ล็อกตรง</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> รู้สึก stretch หน้าอกตอนกางออก = ทำถูก!</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon">🧱</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Plank</div>
+          <div class="exercise-name-th">ท่าแผ่นกระดาน</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">60 วินาที</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">Core</span>
+          <span class="muscle-tag">หน้าท้อง</span>
+          <span class="muscle-tag">หลังล่าง</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>คว่ำหน้า รับน้ำหนักบนข้อศอกและปลายเท้า</li>
+            <li>ลำตัวเป็นเส้นตรงจากหัวถึงส้นเท้า</li>
+            <li>ไม่แอ่นสะโพกขึ้น หรือห้อยลง</li>
+            <li>กลั้นหายใจสม่ำเสมอ บีบท้องตลอด</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> เอวเล็กมาจาก Core แข็งแรง ไม่ใช่จากการอดอาหาร!</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon blue">🦵</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Hanging Leg Raise</div>
+          <div class="exercise-name-th">แขวนบาร์ยกขาขึ้น</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">15 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">หน้าท้องล่าง</span>
+          <span class="muscle-tag">Hip Flexor</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>ห้อยตัวจากบาร์โหน จับบาร์ระยะไหล่</li>
+            <li>ยกขาทั้งสองขึ้น ให้ขาตรงหรืองอเข่าก็ได้</li>
+            <li>ยกจนขาขนานกับพื้น หรือสูงกว่า</li>
+            <li>ลดขาลงช้าๆ ควบคุม</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> ยังโหนยากอยู่ เริ่มจาก Knee Raise (ยกเข่า) ก่อนได้!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- วันพฤหัส -->
+  <div class="day-section" id="day-3">
+    <div class="day-header">
+      <div class="day-tag">THU</div>
+      <div class="day-title">ขา</div>
+    </div>
+    <div class="day-note">⚠️ หลายคนข้ามวันขา แต่ขาใหญ่ = Testosterone สูง = กล้ามทั้งตัวโตเร็วขึ้น!</div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon">🦵</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Squat</div>
+          <div class="exercise-name-th">นั่งยองๆ พร้อมบาร์บาร์</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">4 เซ็ต</span>
+            <span class="badge badge-blue">8–10 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">ต้นขาหน้า</span>
+          <span class="muscle-tag">สะโพก</span>
+          <span class="muscle-tag">น่อง</span>
+          <span class="muscle-tag">Core</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>วางบาร์บน Squat Rack ระดับไหล่ เข้าใต้บาร์วางบนไหล่หลัง</li>
+            <li>ยืนแยกเท้ากว้างระดับไหล่ ปลายเท้าชี้ออก 30°</li>
+            <li>นั่งลงช้าๆ เหมือนนั่งเก้าอี้ เข่าตามแนวเท้า</li>
+            <li>ลงจนต้นขาขนานพื้นหรือต่ำกว่า แล้วดันขึ้น</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> King of all exercises! เริ่ม Goblet Squat ก่อนถ้ายังไม่คุ้นกับบาร์</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon blue">🔗</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Romanian Deadlift</div>
+          <div class="exercise-name-th">ดึงบาร์บาร์แบบยืดต้นขาหลัง</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">10 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">ต้นขาหลัง (Hamstring)</span>
+          <span class="muscle-tag">สะโพก</span>
+          <span class="muscle-tag">หลังล่าง</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>ยืนตรง ถือบาร์ระดับสะโพก</li>
+            <li>โน้มตัวไปข้างหน้า ดันสะโพกไปหลัง หลังตรง</li>
+            <li>บาร์ไถลตามแนวขาลงมา รู้สึกยืดต้นขาหลัง</li>
+            <li>ดันสะโพกไปหน้ากลับขึ้นสู่ท่าตั้งตรง</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> ไม่ต้องก้มลงถึงพื้น แค่รู้สึก stretch ต้นขาหลังก็พอ!</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon red">⬆️</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Calf Raise</div>
+          <div class="exercise-name-th">ยืนปลายเท้า</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">4 เซ็ต</span>
+            <span class="badge badge-blue">15–20 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">น่อง (Gastrocnemius)</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>ยืนบนขอบขั้นบันได หรือที่ Calf Raise Machine</li>
+            <li>ยกส้นเท้าขึ้นสูงสุด บีบน่องค้างไว้ 1 วินาที</li>
+            <li>ลดส้นเท้าลงต่ำกว่าระดับเท้า ยืดน่องเต็มที่</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> น่องแข็งแรงพัฒนาช้า ทำเยอะๆ ครั้งได้ เน้น Full Range of Motion</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- วันศุกร์ -->
+  <div class="day-section" id="day-4">
+    <div class="day-header">
+      <div class="day-tag">FRI</div>
+      <div class="day-title">ไหล่ + หลัง (Light)</div>
+    </div>
+    <div class="day-note">🔁 วันนี้เน้นปริมาณ ไม่เน้นน้ำหนัก เพื่อ pump กล้ามและเพิ่มความกว้าง</div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon">🔄</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Arnold Press</div>
+          <div class="exercise-name-th">กดดัมเบลหมุนมือ (แบบ Arnold)</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">12 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">ไหล่ทุกส่วน</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>นั่ง ถือดัมเบลระดับไหล่ ฝ่ามือหันเข้าหาตัว</li>
+            <li>ดันดัมเบลขึ้น พร้อมหมุนมือออกข้างนอก</li>
+            <li>เมื่อแขนเหยียดสุด ฝ่ามือจะหันออก</li>
+            <li>หมุนกลับขณะลดดัมเบลลง</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> ท่าที่ Arnold Schwarzenegger คิดขึ้นมาเอง โดนทุก head ของไหล่!</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon blue">↔️</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Lat Pulldown Wide Grip</div>
+          <div class="exercise-name-th">ดึงบาร์ Cable กว้างมาก</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">4 เซ็ต</span>
+            <span class="badge badge-blue">10–12 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">Lat กว้าง (V-Shape)</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>จับบาร์กว้างมาก (มากกว่าปกติ)</li>
+            <li>ดึงลงมาหาหน้าอกบน เน้นรู้สึกหลังกว้างทั้งสองข้าง</li>
+            <li>Grip กว้างจะเน้น Lat มากกว่า Grip แคบ</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> Wide Grip = หลังกว้าง = V-Shape ชัดขึ้นมาก!</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon red">⬇️</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Straight Arm Pulldown</div>
+          <div class="exercise-name-th">กดเชือก Cable ลงแบบแขนตรง</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">15 ครั้ง</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">Lat (isolation)</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>ยืนหน้า Cable ตั้งสูงกว่าหัว จับบาร์หรือเชือก</li>
+            <li>แขนเหยียดตรงตลอด ไม่งอข้อศอก</li>
+            <li>กดแขนลงมาจนชิดลำตัว</li>
+            <li>รู้สึก Lat บีบตัวที่จุดต่ำสุด</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- วันเสาร์ -->
+  <div class="day-section" id="day-5">
+    <div class="day-header">
+      <div class="day-tag">SAT</div>
+      <div class="day-title">Cardio + Core</div>
+    </div>
+    <div class="day-note">🏃 วันเบา เผาแคล + Core แกร่ง</div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon">🏃</div>
+        <div class="exercise-info">
+          <div class="exercise-name">วิ่ง / Jump Rope</div>
+          <div class="exercise-name-th">วิ่งหรือกระโดดเชือก</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">1 เซ็ต</span>
+            <span class="badge badge-blue">20–30 นาที</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="how-to">
+          <strong>แนะนำ</strong>
+          <ol>
+            <li>วิ่งเบาๆ ความเร็วคุยได้ (Zone 2 Cardio)</li>
+            <li>หรือกระโดดเชือก 30 วิ พัก 30 วิ x 10 รอบ</li>
+            <li>เลือกอันที่ชอบกว่า ทำแล้วสนุกกว่า</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> Cardio ช่วยหัวใจแข็งแรง + เผาแคลส่วนเกิน ไม่ได้ทำให้กล้ามหายถ้าไม่ทำเยินเกิน</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon blue">🧘</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Core Circuit</div>
+          <div class="exercise-name-th">วงจรท่า Core 3 รอบ</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 รอบ</span>
+            <span class="badge badge-blue">ไม่หยุดพัก</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="how-to">
+          <strong>วงจร 1 รอบ</strong>
+          <ol>
+            <li>Plank 45 วิ</li>
+            <li>Sit-up 15 ครั้ง</li>
+            <li>Mountain Climber 20 ครั้ง</li>
+            <li>Side Plank ข้างละ 30 วิ</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> พักระหว่างรอบ 60–90 วิ</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-card" onclick="toggle(this)">
+      <div class="card-header">
+        <div class="exercise-icon red">🚀</div>
+        <div class="exercise-info">
+          <div class="exercise-name">Dead Hang</div>
+          <div class="exercise-name-th">แขวนบาร์ห้อยตัว (ยืดกระดูกสันหลัง)</div>
+          <div class="exercise-sets">
+            <span class="badge badge-yellow">3 เซ็ต</span>
+            <span class="badge badge-blue">30–45 วินาที</span>
+          </div>
+        </div>
+        <div class="expand-icon">▼</div>
+      </div>
+      <div class="exercise-detail">
+        <div class="muscle-tags">
+          <span class="muscle-tag">ยืดกระดูกสันหลัง</span>
+          <span class="muscle-tag">ช่วยสูง</span>
+        </div>
+        <div class="how-to">
+          <strong>วิธีทำ</strong>
+          <ol>
+            <li>จับบาร์โหน ห้อยตัวลง ผ่อนคลายทั้งตัว</li>
+            <li>ไม่ต้องออกแรง แค่ห้อยตัวให้ gravity ยืดกระดูกสันหลัง</li>
+            <li>หายใจลึกๆ ช้าๆ ตลอดเวลา</li>
+          </ol>
+          <div class="tip-box"><strong>💡 TIP:</strong> ทำทุกวันก็ได้! ช่วยยืดกระดูกสันหลัง เพิ่มโอกาสสูงขึ้น และปวดหลังน้อยลง</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- วันอาทิตย์ -->
+  <div class="day-section" id="day-6">
+    <div class="rest-day">
+      <div class="big-icon">😴</div>
+      <h2>วันพักผ่อน</h2>
+      <p>กล้ามโตตอนพัก ไม่ใช่ตอนออกกำลังกาย!<br>นอนหลับ 7–9 ชั่วโมง กิน Protein ให้ครบ</p>
+      <br>
+      <p style="color: var(--accent); font-size: 0.85rem;">💡 Dead Hang 3 เซ็ต ก่อนนอนก็ดีนะ ช่วยเรื่องสูง</p>
+    </div>
+  </div>
+
+</div>
+</div><!-- end page-workout -->
+
+<!-- SCANNER PAGE -->
+<div class="scanner-page" id="page-scanner">
+  <div class="scanner-header">
+    <div class="scanner-title">FOOD SCANNER</div>
+    <div class="subtitle">ถ่ายหรืออัปโหลดรูปอาหาร → AI วิเคราะห์แคล</div>
+  </div>
+
+  <div class="scanner-content">
+
+    <!-- API Key Setup -->
+    <div class="api-notice" id="api-notice">
+      <strong>🔑 ต้องใส่ Google Gemini API Key ก่อน (ฟรี!)</strong>
+      ใส่ครั้งเดียว บันทึกไว้ใน Browser ไม่ต้องใส่ใหม่ทุกครั้ง<br>
+      ขอ API Key ฟรีได้ที่ <a href="https://aistudio.google.com" target="_blank" style="color:var(--accent3)">aistudio.google.com</a> → Get API Key
+      <br>
+      <input class="api-key-input" id="api-key-input" type="password" placeholder="AIza..." />
+      <br>
+      <button class="save-key-btn" onclick="saveApiKey()">💾 บันทึก Key</button>
+      <div class="key-saved" id="key-saved">✅ บันทึกแล้ว!</div>
+    </div>
+
+    <!-- Upload Zone -->
+    <div class="upload-zone" id="upload-zone">
+      <input type="file" accept="image/*" id="file-input" onchange="handleFile(event)" />
+      <div class="upload-icon">🍜</div>
+      <div class="upload-text">
+        <strong>อัปโหลดรูปอาหาร</strong>
+        กดที่นี่เพื่อเลือกรูปจากอัลบั้ม
+      </div>
+    </div>
+
+    <div class="or-divider">หรือ</div>
+
+    <button class="camera-btn" onclick="openCamera()">
+      📷 เปิดกล้องถ่ายรูปเลย
+      <input type="file" accept="image/*" capture="environment" id="camera-input" style="display:none" onchange="handleFile(event)" />
+    </button>
+
+    <!-- Preview -->
+    <div class="preview-container" id="preview-container">
+      <img class="food-preview" id="food-preview" src="" alt="food" />
+      <button class="analyze-btn" id="analyze-btn" onclick="analyzeFood()">
+        🔍 วิเคราะห์แคลอรี่
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-state" id="loading-state">
+      <div class="spinner"></div>
+      <div class="loading-text">
+        <strong>AI กำลังวิเคราะห์...</strong>
+        รอสักครู่นะ
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div class="result-card" id="result-card">
+      <div class="result-top">
+        <div class="food-name" id="result-name">—</div>
+        <div class="food-name-en" id="result-name-en">—</div>
+        <div class="calorie-big">
+          <div class="cal-number" id="result-cal">—</div>
+          <div class="cal-unit">kcal / จาน</div>
+        </div>
+      </div>
+      <div class="macro-grid">
+        <div class="macro-item">
+          <div class="macro-val protein" id="result-protein">—</div>
+          <div class="macro-label">โปรตีน (g)</div>
+        </div>
+        <div class="macro-item">
+          <div class="macro-val carb" id="result-carb">—</div>
+          <div class="macro-label">คาร์บ (g)</div>
+        </div>
+        <div class="macro-item">
+          <div class="macro-val fat" id="result-fat">—</div>
+          <div class="macro-label">ไขมัน (g)</div>
+        </div>
+      </div>
+      <div class="result-detail" id="result-detail">—</div>
+      <button class="scan-again-btn" onclick="resetScanner()">🔄 สแกนอีกครั้ง</button>
+    </div>
+
+  </div>
+</div><!-- end page-scanner -->
+
+<script>
+  // ─── Page switching ───
+  function switchPage(page) {
+    document.getElementById('page-workout').classList.toggle('hidden', page !== 'workout');
+    document.getElementById('page-scanner').classList.toggle('active', page === 'scanner');
+    document.getElementById('nav-workout').classList.toggle('active', page === 'workout');
+    document.getElementById('nav-scanner').classList.toggle('active', page === 'scanner');
+    if (page === 'scanner') {
+      document.getElementById('nav-scanner').style.background = 'var(--accent)';
+      document.getElementById('nav-scanner').style.color = '#000';
+      document.getElementById('nav-workout').style.background = '';
+    } else {
+      document.getElementById('nav-scanner').style.background = 'var(--accent)';
+      document.getElementById('nav-workout').style.background = '';
+    }
+  }
+
+  // ─── Day selector ───
+  function showDay(index) {
+    document.querySelectorAll('.day-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('day-' + index).classList.add('active');
+    document.querySelectorAll('.day-btn')[index].classList.add('active');
+  }
+
+  function toggle(card) {
+    card.classList.toggle('expanded');
+  }
+
+  // ─── API Key ───
+  function saveApiKey() {
+    const key = document.getElementById('api-key-input').value.trim();
+    if (!key.startsWith('AIza')) {
+      alert('Key ไม่ถูกต้อง ต้องขึ้นต้นด้วย AIza...');
+      return;
+    }
+    localStorage.setItem('tk_gemini_key', key);
+    document.getElementById('key-saved').classList.add('show');
+    document.getElementById('api-notice').style.borderColor = 'rgba(58,255,212,0.3)';
+    setTimeout(() => document.getElementById('key-saved').classList.remove('show'), 2000);
+  }
+
+  // Load saved key on startup
+  window.addEventListener('load', () => {
+    const saved = localStorage.getItem('tk_gemini_key');
+    if (saved) {
+      document.getElementById('api-key-input').value = saved;
+      document.getElementById('api-notice').style.borderColor = 'rgba(58,255,212,0.3)';
+    }
+  });
+
+  // ─── File / Camera ───
+  let currentImageBase64 = null;
+
+  function openCamera() {
+    document.getElementById('camera-input').click();
+  }
+
+  function handleFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const dataUrl = e.target.result;
+      currentImageBase64 = dataUrl.split(',')[1];
+      document.getElementById('food-preview').src = dataUrl;
+      document.getElementById('preview-container').classList.add('show');
+      document.getElementById('result-card').classList.remove('show');
+      document.getElementById('loading-state').classList.remove('show');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ─── Analyze ───
+  async function analyzeFood() {
+    const apiKey = localStorage.getItem('tk_gemini_key');
+    if (!apiKey) {
+      alert('กรุณาใส่ Gemini API Key ก่อนนะ!');
+      return;
+    }
+    if (!currentImageBase64) return;
+
+    document.getElementById('analyze-btn').disabled = true;
+    document.getElementById('loading-state').classList.add('show');
+    document.getElementById('result-card').classList.remove('show');
+
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                {
+                  inline_data: {
+                    mime_type: 'image/jpeg',
+                    data: currentImageBase64
+                  }
+                },
+                {
+                  text: `วิเคราะห์อาหารในรูปนี้ แล้วตอบเป็น JSON เท่านั้น ห้ามมี text อื่นหรือ markdown backtick ตัวอย่าง:
+{"name_th":"ข้าวผัดกุ้ง","name_en":"Shrimp Fried Rice","calories":520,"protein":18,"carbs":72,"fat":16,"detail":"อาหารจานนี้มีคาร์บสูงจากข้าว โปรตีนจากกุ้ง เหมาะกินก่อนออกกำลังกาย","tip_for_tk":"เหมาะเป็นมื้อ Pre-workout สำหรับคนที่ต้องการ 2500 kcal/วัน"}
+ถ้าไม่แน่ใจให้ประมาณค่าที่ใกล้เคียงที่สุด ตอบ JSON เท่านั้น`
+                }
+              ]
+            }],
+            generationConfig: { temperature: 0.2 }
+          })
+        }
+      );
+
+      const data = await response.json();
+      if (data.error) throw new Error(data.error.message);
+
+      const text = data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
+      const result = JSON.parse(text);
+
+      document.getElementById('result-name').textContent = result.name_th || 'ไม่ทราบชื่อ';
+      document.getElementById('result-name-en').textContent = result.name_en || '';
+      document.getElementById('result-cal').textContent = result.calories || '?';
+      document.getElementById('result-protein').textContent = result.protein || '?';
+      document.getElementById('result-carb').textContent = result.carbs || '?';
+      document.getElementById('result-fat').textContent = result.fat || '?';
+      document.getElementById('result-detail').innerHTML = `
+        <strong>📊 รายละเอียด</strong><br>${result.detail || ''}
+        ${result.tip_for_tk ? `<div class="result-tip">💡 <strong>สำหรับ TK:</strong> ${result.tip_for_tk}</div>` : ''}
+      `;
+
+      document.getElementById('result-card').classList.add('show');
+    } catch (err) {
+      alert('เกิดข้อผิดพลาด: ' + err.message);
+    } finally {
+      document.getElementById('loading-state').classList.remove('show');
+      document.getElementById('analyze-btn').disabled = false;
+    }
+  }
+
+  function resetScanner() {
+    currentImageBase64 = null;
+    document.getElementById('preview-container').classList.remove('show');
+    document.getElementById('result-card').classList.remove('show');
+    document.getElementById('file-input').value = '';
+    document.getElementById('camera-input').value = '';
+  }
+</script>
+</body>
+</html>
